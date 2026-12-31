@@ -23,13 +23,19 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Android SDK installieren
+      - name: Android SDK einrichten
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      - name: Android SDK 36 installieren
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager \
-            "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;36.0.0"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Gradle 8.13 einrichten
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
 
       - name: Projektordner finden
         id: project
@@ -41,19 +47,13 @@ jobs:
             echo "dir=." >> "$GITHUB_OUTPUT"
           else
             echo "Gradle-Projekt nicht gefunden!"
-            find . -maxdepth 3 -type f
+            find . -maxdepth 4 -type f
             exit 1
           fi
 
-      - name: Gradle Build
+      - name: Android-Projekt bauen und testen
         working-directory: ${{ steps.project.outputs.dir }}
-        run: |
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew --no-daemon clean testDebugUnitTest lintDebug assembleDebug
-          else
-            gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug
-          fi
+        run: gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug
 
       - name: APK hochladen
         uses: actions/upload-artifact@v4
